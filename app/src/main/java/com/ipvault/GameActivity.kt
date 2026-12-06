@@ -87,7 +87,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
     }
     LaunchedEffect(bannerClosed) {
         if (!bannerClosed) while (true) {
-            delay(8000)
+            delay(15000)
             bannerIndex = (bannerIndex + 1) % 3
         }
     }
@@ -154,7 +154,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
     )
     val emojis = listOf("🏙️", "🐱", "💎")
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF111827))) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().background(Color(0xFF111827))) {
         // Content starts below the Android status bar; keep a compact top HUD.
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp),
@@ -266,7 +266,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     Text(subtitles[bannerIndex], color = Color.White.copy(alpha = 0.88f), fontSize = 8.sp, maxLines = 1)
                     Text("Ad  •  FEATURED", color = Color.White.copy(alpha = 0.72f), fontSize = 7.sp, letterSpacing = 0.5.sp)
                 }
-                // Small, quiet Ad target; the close control is deliberately larger and clearer.
+                // Compact Ad target; close control has the same transparent treatment.
                 Box(
                     Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.12f))
                         .clickable {
@@ -283,7 +283,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                         .clickable { bannerClosed = true; adTaps = 0 },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("×", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("×", color = Color.White.copy(alpha = 0.88f), fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 }
             }
         } else {
