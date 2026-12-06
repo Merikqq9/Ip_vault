@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -15,6 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,6 +94,9 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
     var adTaps by remember { mutableIntStateOf(0) }
     var lastAdTap by remember { mutableLongStateOf(0L) }
     var spawnClock by remember { mutableIntStateOf(0) }
+    var showInstructions by remember { mutableStateOf(false) }
+    val ambience = rememberInfiniteTransition(label = "ambient-background")
+    val backgroundPhase by ambience.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(14000, easing = LinearEasing), repeatMode = RepeatMode.Restart), label = "nebula-drift")
     val context = androidx.compose.ui.platform.LocalContext.current
 
     LaunchedEffect(Unit) {
@@ -200,8 +210,28 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                 val w = size.width
                 val h = size.height
                 // Atmospheric arcade backdrop: layered nebulae, orbit rings and a subtle grid.
-                drawCircle(Brush.radialGradient(listOf(Color(0x665F5BFF), Color.Transparent), center = Offset(w * 0.18f, h * 0.18f), radius = w * 0.72f), radius = w * 0.72f, center = Offset(w * 0.18f, h * 0.18f))
-                drawCircle(Brush.radialGradient(listOf(Color(0x5530D6C8), Color.Transparent), center = Offset(w * 0.88f, h * 0.58f), radius = w * 0.65f), radius = w * 0.65f, center = Offset(w * 0.88f, h * 0.58f))
+                val driftX = kotlin.math.sin(backgroundPhase * 6.28318f) * w * 0.22f
+                val driftY = kotlin.math.cos(backgroundPhase * 6.28318f) * h * 0.12f
+                val nebulaOne = Offset(w * 0.18f + driftX, h * 0.20f + driftY)
+                val nebulaTwo = Offset(w * 0.82f - driftX, h * 0.62f - driftY)
+                drawCircle(Brush.radialGradient(listOf(Color(0xAA755BFF), Color(0x447A52D6), Color.Transparent), center = nebulaOne, radius = w * 0.82f), radius = w * 0.82f, center = nebulaOne)
+                drawCircle(Brush.radialGradient(listOf(Color(0x8830E4D0), Color(0x333A8DCD), Color.Transparent), center = nebulaTwo, radius = w * 0.72f), radius = w * 0.72f, center = nebulaTwo)
+                // Slow moving luminous ribbons and a field of twinkling stars.
+                for (i in 0..4) {
+                    val y = h * (0.18f + i * 0.17f) + kotlin.math.sin(backgroundPhase * 6.28318f + i) * 22f
+                    drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x5577E8FF), Color(0x447D72FF), Color.Transparent)), Offset(0f, y), Offset(w, y - 42f), strokeWidth = 2.2f)
+                }
+                for (i in 0 until 54) {
+                    val x = ((i * 73) % w.toInt().coerceAtLeast(1)).toFloat()
+                    val baseY = ((i * 137) % h.toInt().coerceAtLeast(1)).toFloat()
+                    val y = (baseY + backgroundPhase * (h + 30f) * (0.25f + (i % 5) * 0.12f)) % h
+                    val twinkle = 0.25f + 0.65f * (0.5f + 0.5f * kotlin.math.sin(backgroundPhase * 18f + i))
+                    drawCircle(Color(0xFFB8F8FF).copy(alpha = twinkle), if (i % 7 == 0) 2.8f else 1.4f, Offset(x, y))
+                }
+                for (i in 0..3) {
+                    val x = w * (0.18f + i * 0.22f) + kotlin.math.sin(backgroundPhase * 6.28318f + i * 2) * 24f
+                    drawCircle(Color(0x4478F7E5), 35f + i * 8f, Offset(x, h * (0.25f + i * 0.16f)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f))
+                }
                 for (i in 0..10) {
                     val y = h * 0.16f + i * h * 0.075f
                     drawLine(Color(0x12A7C9FF), Offset(0f, y), Offset(w, y), 1f)
@@ -251,50 +281,64 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
             }
             if (!started) {
                 Column(
-                    Modifier.fillMaxSize().background(Color(0xB90B1426)).padding(horizontal = 22.dp),
+                    Modifier.fillMaxSize().background(Color(0x55071325)).padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("✦  ARCADE / 01  ✦", color = Color(0xFFFFD166), fontSize = 9.sp, letterSpacing = 3.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(Modifier.height(14.dp))
-                    Text("CATCH", color = Color.White, fontSize = 39.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontFamily = FontFamily.Monospace)
-                    Text("SHAPES", color = Color(0xFF7CF7D4), fontSize = 39.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(Modifier.height(10.dp))
-                    Text("A QUICK REFLEX CHALLENGE", color = Color(0xFFB6C7E8), fontSize = 9.sp, letterSpacing = 1.8.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(Modifier.height(25.dp))
+                    Text("✦  NEON ARCADE  ✦", color = Color(0xFFFFD166), fontSize = 10.sp, letterSpacing = 4.sp, fontFamily = FontFamily.Monospace)
+                    Spacer(Modifier.height(9.dp))
+                    Text("CATCH", color = Color.White, fontSize = 45.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, fontFamily = FontFamily.Cursive)
+                    Text("SHAPES", color = Color(0xFF78F8DC), fontSize = 45.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, fontFamily = FontFamily.Cursive)
+                    Spacer(Modifier.height(7.dp))
+                    Text("DODGE THE CHAOS. OWN THE SCORE.", color = Color(0xFFC5D8F5), fontSize = 9.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace)
+                    Spacer(Modifier.height(23.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                            .background(Brush.horizontalGradient(listOf(Color(0x443D65A5), Color(0x4430AFA5))))
-                            .padding(vertical = 14.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0xBB253B68), Color(0xBB174E59))))
+                            .border(1.dp, Color(0x667CF7D4), RoundedCornerShape(20.dp))
+                            .padding(vertical = 13.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("BEST RUN", color = Color(0xFF9FB5D8), fontSize = 8.sp, letterSpacing = 1.sp)
-                            Text("$best", color = Color(0xFFFFD166), fontSize = 21.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
+                            Text("PERSONAL BEST", color = Color(0xFFA9C0E5), fontSize = 8.sp, letterSpacing = 1.sp)
+                            Text("$best", color = Color(0xFFFFD166), fontSize = 24.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
                         }
-                        Box(Modifier.width(1.dp).height(32.dp).background(Color(0x557CF7D4)))
+                        Box(Modifier.width(1.dp).height(35.dp).background(Color(0x667CF7D4)))
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("LIVES", color = Color(0xFF9FB5D8), fontSize = 8.sp, letterSpacing = 1.sp)
-                            Text("♥ ♥ ♥", color = Color(0xFFFF858D), fontSize = 16.sp)
+                            Text("YOUR LIVES", color = Color(0xFFA9C0E5), fontSize = 8.sp, letterSpacing = 1.sp)
+                            Text("♥  ♥  ♥", color = Color(0xFFFF8999), fontSize = 17.sp)
                         }
                     }
-                    Spacer(Modifier.height(25.dp))
-                    Button(
-                        onClick = {
-                            shapes.clear(); score = 0; combo = 0; lives = 3; spawnClock = 0; basketX = 0.5f
-                            started = true; running = true
-                        },
-                        modifier = Modifier.fillMaxWidth(0.82f).height(54.dp),
-                        shape = RoundedCornerShape(17.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7CF7D4), contentColor = Color(0xFF102238))
+                    Spacer(Modifier.height(22.dp))
+                    Box(
+                        Modifier.fillMaxWidth(0.88f).height(58.dp).clip(RoundedCornerShape(18.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFB8FFF0), Color(0xFF39DDBD), Color(0xFF16A995))))
+                            .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+                            .clickable {
+                                shapes.clear(); score = 0; combo = 0; lives = 3; spawnClock = 0; basketX = 0.5f
+                                started = true; running = true
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("▶   START GAME", fontWeight = FontWeight.Black, fontSize = 14.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace)
+                        Text("▶   START GAME", color = Color(0xFF092A35), fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp, fontFamily = FontFamily.Monospace)
                     }
-                    Spacer(Modifier.height(15.dp))
-                    Text("MOVE  •  CATCH  •  SURVIVE", color = Color(0xFF9FFFE7), fontSize = 9.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Drag your basket to catch the falling shapes", color = Color(0xFFB6C7E8), fontSize = 10.sp)
+                    Spacer(Modifier.height(11.dp))
+                    Box(
+                        Modifier.fillMaxWidth(0.88f).height(48.dp).clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xAA192B4A))
+                            .border(1.dp, Color(0x887D9DCA), RoundedCornerShape(16.dp))
+                            .clickable { showInstructions = !showInstructions },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(if (showInstructions) "▲  HIDE HOW TO PLAY" else "？  HOW TO PLAY", color = Color(0xFFD8E8FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace)
+                    }
+                    if (showInstructions) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("DRAG THE BASKET LEFT & RIGHT. CATCH THE GLOWING SHAPES. EACH MISS COSTS A LIFE — BUILD A COMBO TO SCORE MORE!", Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xAA101F38)).padding(13.dp), color = Color(0xFFBFFFEF), fontSize = 10.sp, lineHeight = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text("MOVE  •  CATCH  •  SURVIVE", color = Color(0xFF9FFFE7), fontSize = 9.sp, letterSpacing = 1.8.sp, fontFamily = FontFamily.Monospace)
                 }
             } else if (!running) {
                 Column(Modifier.fillMaxSize().background(Color(0xCC101827)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
