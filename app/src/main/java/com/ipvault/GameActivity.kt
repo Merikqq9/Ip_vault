@@ -15,6 +15,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.runtime.*
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -55,9 +58,11 @@ class GameActivity : ComponentActivity() {
         window.decorView.systemUiVisibility = 0
         setContent {
             MaterialTheme {
+                CompositionLocalProvider(LocalTextStyle provides TextStyle(fontFamily = FontFamily.Serif)) {
                 CatchShapesGame(onOpenVault = {
                     startActivity(Intent(this, MainActivity::class.java))
                 })
+                }
             }
         }
     }
@@ -94,7 +99,6 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
     var adTaps by remember { mutableIntStateOf(0) }
     var lastAdTap by remember { mutableLongStateOf(0L) }
     var spawnClock by remember { mutableIntStateOf(0) }
-    var showInstructions by remember { mutableStateOf(false) }
     val ambience = rememberInfiniteTransition(label = "ambient-background")
     val backgroundPhase by ambience.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(14000, easing = LinearEasing), repeatMode = RepeatMode.Restart), label = "nebula-drift")
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -285,74 +289,94 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("✦  NEON ARCADE  ✦", color = Color(0xFFFFD166), fontSize = 10.sp, letterSpacing = 4.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(Modifier.height(9.dp))
-                    Text("CATCH", color = Color.White, fontSize = 45.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, fontFamily = FontFamily.Cursive)
-                    Text("SHAPES", color = Color(0xFF78F8DC), fontSize = 45.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, fontFamily = FontFamily.Cursive)
-                    Spacer(Modifier.height(7.dp))
-                    Text("DODGE THE CHAOS. OWN THE SCORE.", color = Color(0xFFC5D8F5), fontSize = 9.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(Modifier.height(23.dp))
+                    Text("✦  ARCADE EDITION  ✦", color = Color(0xFFFFD166), fontSize = 10.sp, letterSpacing = 4.sp, fontFamily = FontFamily.Monospace)
+                    Spacer(Modifier.height(8.dp))
+                    Text("CATCH", color = Color.White, fontSize = 47.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, fontFamily = FontFamily.Cursive)
+                    Text("SHAPES", color = Color(0xFF78F8DC), fontSize = 47.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, fontFamily = FontFamily.Cursive)
+                    Spacer(Modifier.height(8.dp))
+                    Text("THE SKY IS FALLING. CATCH YOUR CHANCE.", color = Color(0xFFD4E4FF), fontSize = 9.sp, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(28.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                            .background(Brush.horizontalGradient(listOf(Color(0xBB253B68), Color(0xBB174E59))))
-                            .border(1.dp, Color(0x667CF7D4), RoundedCornerShape(20.dp))
-                            .padding(vertical = 13.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0xDD263B69), Color(0xDD15535A))))
+                            .border(1.dp, Color(0x887CF7D4), RoundedCornerShape(22.dp))
+                            .padding(vertical = 16.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("PERSONAL BEST", color = Color(0xFFA9C0E5), fontSize = 8.sp, letterSpacing = 1.sp)
-                            Text("$best", color = Color(0xFFFFD166), fontSize = 24.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
+                            Text("TOP SCORE", color = Color(0xFFB8CBE8), fontSize = 9.sp, letterSpacing = 1.5.sp)
+                            Text("$best", color = Color(0xFFFFD166), fontSize = 27.sp, fontWeight = FontWeight.Bold)
                         }
-                        Box(Modifier.width(1.dp).height(35.dp).background(Color(0x667CF7D4)))
+                        Box(Modifier.width(1.dp).height(42.dp).background(Color(0x667CF7D4)))
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("YOUR LIVES", color = Color(0xFFA9C0E5), fontSize = 8.sp, letterSpacing = 1.sp)
-                            Text("♥  ♥  ♥", color = Color(0xFFFF8999), fontSize = 17.sp)
+                            Text("STARTING LIVES", color = Color(0xFFB8CBE8), fontSize = 9.sp, letterSpacing = 1.sp)
+                            Text("♥  ♥  ♥", color = Color(0xFFFF8999), fontSize = 19.sp)
                         }
                     }
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(28.dp))
                     Box(
-                        Modifier.fillMaxWidth(0.88f).height(58.dp).clip(RoundedCornerShape(18.dp))
-                            .background(Brush.verticalGradient(listOf(Color(0xFFB8FFF0), Color(0xFF39DDBD), Color(0xFF16A995))))
-                            .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+                        Modifier.fillMaxWidth(0.90f).height(62.dp).clip(RoundedCornerShape(20.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFD5FFF5), Color(0xFF62EBCF), Color(0xFF18B99F))))
+                            .border(2.dp, Color.White.copy(alpha = 0.72f), RoundedCornerShape(20.dp))
                             .clickable {
                                 shapes.clear(); score = 0; combo = 0; lives = 3; spawnClock = 0; basketX = 0.5f
                                 started = true; running = true
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("▶   START GAME", color = Color(0xFF092A35), fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp, fontFamily = FontFamily.Monospace)
+                        Text("▶   LET'S PLAY", color = Color(0xFF082D38), fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.6.sp)
                     }
-                    Spacer(Modifier.height(11.dp))
-                    Box(
-                        Modifier.fillMaxWidth(0.88f).height(48.dp).clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xAA192B4A))
-                            .border(1.dp, Color(0x887D9DCA), RoundedCornerShape(16.dp))
-                            .clickable { showInstructions = !showInstructions },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(if (showInstructions) "▲  HIDE HOW TO PLAY" else "？  HOW TO PLAY", color = Color(0xFFD8E8FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, fontFamily = FontFamily.Monospace)
-                    }
-                    if (showInstructions) {
-                        Spacer(Modifier.height(12.dp))
-                        Text("DRAG THE BASKET LEFT & RIGHT. CATCH THE GLOWING SHAPES. EACH MISS COSTS A LIFE — BUILD A COMBO TO SCORE MORE!", Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xAA101F38)).padding(13.dp), color = Color(0xFFBFFFEF), fontSize = 10.sp, lineHeight = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text("MOVE  •  CATCH  •  SURVIVE", color = Color(0xFF9FFFE7), fontSize = 9.sp, letterSpacing = 1.8.sp, fontFamily = FontFamily.Monospace)
+                    Spacer(Modifier.height(15.dp))
+                    Text("SWIPE TO MOVE  ·  CATCH TO SCORE", color = Color(0xFFB8D7E9), fontSize = 9.sp, letterSpacing = 1.3.sp)
                 }
             } else if (!running) {
-                Column(Modifier.fillMaxSize().background(Color(0xCC101827)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("RUN COMPLETE", color = Color(0xFFFF8B8B), fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("YOUR SCORE  $score", color = Color(0xFFFFD166), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(18.dp))
-                    Button(onClick = {
-                        shapes.clear(); score = 0; lives = 3; spawnClock = 0; basketX = 0.5f; running = true
-                    }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD166), contentColor = Color(0xFF172033))) {
-                        Text("PLAY AGAIN", fontWeight = FontWeight.Bold)
+                Column(
+                    Modifier.fillMaxSize().background(Color(0xCC081426)).padding(horizontal = 25.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("✦  GAME OVER  ✦", color = Color(0xFFFF8999), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, fontFamily = FontFamily.Monospace)
+                    Spacer(Modifier.height(12.dp))
+                    Text("NICE TRY!", color = Color.White, fontSize = 37.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Cursive)
+                    Text("EVERY ROUND MAKES YOU BETTER", color = Color(0xFFB8CBE8), fontSize = 9.sp, letterSpacing = 1.2.sp)
+                    Spacer(Modifier.height(26.dp))
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xDD263B69), Color(0xDD15434F))))
+                            .border(1.dp, Color(0x887CF7D4), RoundedCornerShape(24.dp))
+                            .padding(vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("YOUR SCORE", color = Color(0xFFB8CBE8), fontSize = 10.sp, letterSpacing = 2.sp)
+                        Text("$score", color = Color(0xFFFFD166), fontSize = 48.sp, fontWeight = FontWeight.Black)
+                        Spacer(Modifier.height(9.dp))
+                        Box(Modifier.fillMaxWidth(0.72f).height(1.dp).background(Color(0x557CF7D4)))
+                        Spacer(Modifier.height(9.dp))
+                        Text("PERSONAL BEST     $best", color = Color(0xFF9FFFE7), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text("BEST  $best", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                    Spacer(Modifier.height(25.dp))
+                    Box(
+                        Modifier.fillMaxWidth(0.90f).height(58.dp).clip(RoundedCornerShape(18.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFD5FFF5), Color(0xFF62EBCF), Color(0xFF18B99F))))
+                            .border(2.dp, Color.White.copy(alpha = 0.72f), RoundedCornerShape(18.dp))
+                            .clickable {
+                                shapes.clear(); score = 0; combo = 0; lives = 3; spawnClock = 0; basketX = 0.5f; running = true
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("↻   PLAY AGAIN", color = Color(0xFF082D38), fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        Modifier.fillMaxWidth(0.90f).height(48.dp).clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xAA192B4A))
+                            .border(1.dp, Color(0x887D9DCA), RoundedCornerShape(16.dp))
+                            .clickable { shapes.clear(); score = 0; combo = 0; lives = 3; spawnClock = 0; basketX = 0.5f; started = false; running = false },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("⌂   MAIN MENU", color = Color(0xFFD8E8FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    }
                 }
             } else {
                 Text(if (combo >= 8) "✦  ${(combo / 8 + 1)}× COMBO  ✦" else "DRAG TO MOVE", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x66202F4B)).padding(horizontal = 14.dp, vertical = 7.dp), color = Color(0xFF9FFFE7), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
