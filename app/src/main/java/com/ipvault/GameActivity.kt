@@ -70,6 +70,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var basketX by remember { mutableFloatStateOf(0.5f) }
     var score by remember { mutableIntStateOf(0) }
+    var combo by remember { mutableIntStateOf(0) }
     var lives by remember { mutableIntStateOf(3) }
     var best by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
@@ -128,13 +129,15 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     }
                 }
                 if (caught > 0) {
-                    score += caught
+                    combo += caught
+                    score += caught * (1 + (combo / 8).coerceAtMost(3))
                     if (score > best) {
                         best = score
                         context.getSharedPreferences("catch_shapes", 0).edit().putInt("best", best).apply()
                     }
                 }
                 if (missed > 0) {
+                    combo = 0
                     lives = (lives - missed).coerceAtLeast(0)
                     if (lives == 0) running = false
                 }
@@ -161,12 +164,13 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("CATCH SHAPES", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                Text("MOVE • CATCH • BEAT YOUR RECORD", color = Color(0xFF9CA3AF), fontSize = 8.sp, letterSpacing = 1.sp)
+                Text("CATCH", color = Color(0xFF7CF7D4), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                Text("SHAPES", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text("MOVE FAST. CATCH EVERYTHING.", color = Color(0xFF8293B5), fontSize = 7.sp, letterSpacing = 1.2.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("BEST  $best", color = Color(0xFFFFD166), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("SCORE  $score", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("BEST  $best", color = Color(0xFFFFD166), fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF1C2942)).padding(horizontal = 12.dp, vertical = 7.dp))
+                Text("SCORE  $score", color = Color(0xFF7CF7D4), fontSize = 15.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
             }
         }
 
@@ -208,9 +212,10 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                 }
                 val bx = basketX * w
                 val by = h - 58f
-                drawRoundRect(Color(0xFFFFD166), Offset(bx - 55f, by - 15f), Size(110f, 34f), androidx.compose.ui.geometry.CornerRadius(10f))
-                drawRoundRect(Color(0xFFFFA62B), Offset(bx - 48f, by - 8f), Size(96f, 24f), androidx.compose.ui.geometry.CornerRadius(8f))
-                drawRoundRect(Color(0xFFFFD166), Offset(bx - 60f, by - 21f), Size(120f, 8f), androidx.compose.ui.geometry.CornerRadius(5f))
+                drawCircle(Color(0x557CF7D4), 76f, Offset(bx, by + 1f))
+                drawRoundRect(Color(0xFF7CF7D4), Offset(bx - 55f, by - 15f), Size(110f, 34f), androidx.compose.ui.geometry.CornerRadius(10f))
+                drawRoundRect(Color(0xFF18AFA0), Offset(bx - 48f, by - 8f), Size(96f, 24f), androidx.compose.ui.geometry.CornerRadius(8f))
+                drawRoundRect(Color(0xFFC4FFF1), Offset(bx - 60f, by - 21f), Size(120f, 8f), androidx.compose.ui.geometry.CornerRadius(5f))
             }
 
             Row(Modifier.align(Alignment.TopStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -218,22 +223,22 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
             }
             if (!started) {
                 Column(Modifier.fillMaxSize().background(Color(0xB8101827)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("CATCH SHAPES", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                    Text("✦  CATCH SHAPES  ✦", color = Color(0xFF7CF7D4), fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("Catch the falling shapes. Don't let them drop!", color = Color(0xFFD1D5DB), fontSize = 12.sp)
                     Spacer(Modifier.height(24.dp))
                     Button(onClick = {
-                        shapes.clear(); score = 0; lives = 3; spawnClock = 0; basketX = 0.5f
+                        shapes.clear(); score = 0; combo = 0; lives = 3; spawnClock = 0; basketX = 0.5f
                         started = true; running = true
                     }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD166), contentColor = Color(0xFF172033))) {
                         Text("PLAY", fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("DRAG YOUR FINGER TO MOVE", color = Color.White.copy(alpha = 0.65f), fontSize = 9.sp, letterSpacing = 1.sp)
+                    Text("←  DRAG TO MOVE  →", color = Color(0xFF7CF7D4), fontSize = 9.sp, letterSpacing = 1.5.sp)
                 }
             } else if (!running) {
                 Column(Modifier.fillMaxSize().background(Color(0xCC101827)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("GAME OVER", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                    Text("RUN COMPLETE", color = Color(0xFFFF8B8B), fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("YOUR SCORE  $score", color = Color(0xFFFFD166), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(18.dp))
@@ -246,7 +251,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     Text("BEST  $best", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
                 }
             } else {
-                Text("DRAG TO MOVE", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), color = Color.White.copy(alpha = 0.48f), fontSize = 9.sp, letterSpacing = 2.sp)
+                Text(if (combo >= 8) "✦  ${(combo / 8 + 1)}× COMBO  ✦" else "DRAG TO MOVE", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x66202F4B)).padding(horizontal = 14.dp, vertical = 7.dp), color = Color(0xFF9FFFE7), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             }
         }
 
