@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -174,8 +175,8 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("CATCH", color = Color(0xFF7CF7D4), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                Text("SHAPES", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text("CATCH", color = Color(0xFF7CF7D4), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, fontFamily = FontFamily.Monospace)
+                Text("SHAPES", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, fontFamily = FontFamily.Monospace)
                 Text("MOVE FAST. CATCH EVERYTHING.", color = Color(0xFF8293B5), fontSize = 7.sp, letterSpacing = 1.2.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -187,7 +188,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
         Box(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF243B64), Color(0xFF17243D), Color(0xFF111827))))
+                .background(Brush.verticalGradient(listOf(Color(0xFF30265F), Color(0xFF172D50), Color(0xFF101827))))
                 .onSizeChanged { canvasSize = it }
         ) {
             Canvas(Modifier.fillMaxSize().pointerInput(canvasSize) {
@@ -198,6 +199,19 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
             }) {
                 val w = size.width
                 val h = size.height
+                // Atmospheric arcade backdrop: layered nebulae, orbit rings and a subtle grid.
+                drawCircle(Brush.radialGradient(listOf(Color(0x665F5BFF), Color.Transparent), center = Offset(w * 0.18f, h * 0.18f), radius = w * 0.72f), radius = w * 0.72f, center = Offset(w * 0.18f, h * 0.18f))
+                drawCircle(Brush.radialGradient(listOf(Color(0x5530D6C8), Color.Transparent), center = Offset(w * 0.88f, h * 0.58f), radius = w * 0.65f), radius = w * 0.65f, center = Offset(w * 0.88f, h * 0.58f))
+                for (i in 0..10) {
+                    val y = h * 0.16f + i * h * 0.075f
+                    drawLine(Color(0x12A7C9FF), Offset(0f, y), Offset(w, y), 1f)
+                }
+                for (i in 0..7) {
+                    val x = i * w / 7f
+                    drawLine(Color(0x0EA7C9FF), Offset(x, h * 0.12f), Offset(x, h), 1f)
+                }
+                drawCircle(Color(0x2257E7E0), w * 0.28f, Offset(w * 0.82f, h * 0.24f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
+                drawCircle(Color(0x1857E7E0), w * 0.38f, Offset(w * 0.82f, h * 0.24f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
                 for (i in 0 until 22) {
                     val x = ((i * 97) % w.toInt().coerceAtLeast(1)).toFloat()
                     val y = ((i * 151) % h.toInt().coerceAtLeast(1)).toFloat()
@@ -236,19 +250,51 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                 repeat(3) { index -> Text(if (index < lives) "❤️" else "🖤", fontSize = 16.sp) }
             }
             if (!started) {
-                Column(Modifier.fillMaxSize().background(Color(0xB8101827)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("✦  CATCH SHAPES  ✦", color = Color(0xFF7CF7D4), fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Catch the falling shapes. Don't let them drop!", color = Color(0xFFD1D5DB), fontSize = 12.sp)
-                    Spacer(Modifier.height(24.dp))
-                    Button(onClick = {
-                        shapes.clear(); score = 0; combo = 0; lives = 3; spawnClock = 0; basketX = 0.5f
-                        started = true; running = true
-                    }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD166), contentColor = Color(0xFF172033))) {
-                        Text("PLAY", fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-                    }
+                Column(
+                    Modifier.fillMaxSize().background(Color(0xB90B1426)).padding(horizontal = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("✦  ARCADE / 01  ✦", color = Color(0xFFFFD166), fontSize = 9.sp, letterSpacing = 3.sp, fontFamily = FontFamily.Monospace)
+                    Spacer(Modifier.height(14.dp))
+                    Text("CATCH", color = Color.White, fontSize = 39.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontFamily = FontFamily.Monospace)
+                    Text("SHAPES", color = Color(0xFF7CF7D4), fontSize = 39.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontFamily = FontFamily.Monospace)
                     Spacer(Modifier.height(10.dp))
-                    Text("←  DRAG TO MOVE  →", color = Color(0xFF7CF7D4), fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    Text("A QUICK REFLEX CHALLENGE", color = Color(0xFFB6C7E8), fontSize = 9.sp, letterSpacing = 1.8.sp, fontFamily = FontFamily.Monospace)
+                    Spacer(Modifier.height(25.dp))
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0x443D65A5), Color(0x4430AFA5))))
+                            .padding(vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("BEST RUN", color = Color(0xFF9FB5D8), fontSize = 8.sp, letterSpacing = 1.sp)
+                            Text("$best", color = Color(0xFFFFD166), fontSize = 21.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
+                        }
+                        Box(Modifier.width(1.dp).height(32.dp).background(Color(0x557CF7D4)))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("LIVES", color = Color(0xFF9FB5D8), fontSize = 8.sp, letterSpacing = 1.sp)
+                            Text("♥ ♥ ♥", color = Color(0xFFFF858D), fontSize = 16.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(25.dp))
+                    Button(
+                        onClick = {
+                            shapes.clear(); score = 0; combo = 0; lives = 3; spawnClock = 0; basketX = 0.5f
+                            started = true; running = true
+                        },
+                        modifier = Modifier.fillMaxWidth(0.82f).height(54.dp),
+                        shape = RoundedCornerShape(17.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7CF7D4), contentColor = Color(0xFF102238))
+                    ) {
+                        Text("▶   START GAME", fontWeight = FontWeight.Black, fontSize = 14.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace)
+                    }
+                    Spacer(Modifier.height(15.dp))
+                    Text("MOVE  •  CATCH  •  SURVIVE", color = Color(0xFF9FFFE7), fontSize = 9.sp, letterSpacing = 1.4.sp, fontFamily = FontFamily.Monospace)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Drag your basket to catch the falling shapes", color = Color(0xFFB6C7E8), fontSize = 10.sp)
                 }
             } else if (!running) {
                 Column(Modifier.fillMaxSize().background(Color(0xCC101827)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
