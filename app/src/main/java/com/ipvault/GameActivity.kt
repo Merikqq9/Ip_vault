@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -305,17 +306,9 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                 Spacer(Modifier.width(4.dp))
                 Text(
                     "×", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Light,
-                    modifier = Modifier.padding(horizontal = 4.dp).clip(CircleShape).pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                if (event.changes.any { it.pressed }) {
-                                    bannerClosed = true
-                                    adTaps = 0
-                                    break
-                                }
-                            }
-                        }
+                    modifier = Modifier.padding(horizontal = 4.dp).clip(CircleShape).clickable {
+                        bannerClosed = true
+                        adTaps = 0
                     }
                 )
             }
