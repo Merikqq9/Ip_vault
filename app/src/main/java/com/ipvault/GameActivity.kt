@@ -2,6 +2,9 @@ package com.ipvault
 
 import android.content.Intent
 import android.os.Bundle
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
@@ -45,6 +48,8 @@ import androidx.core.view.WindowCompat
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 class GameActivity : ComponentActivity() {
@@ -68,6 +73,82 @@ class GameActivity : ComponentActivity() {
     }
 }
 
+
+private class ArcadeAudio {
+    companion object { private const val RATE = 22050 }
+    @Volatile private var musicOn = false
+    private var musicTrack: AudioTrack? = null
+    private var musicThread: Thread? = null
+
+    fun startMusic() {
+        if (musicOn) return
+        musicOn = true
+        val track = AudioTrack(
+            AudioManager.STREAM_MUSIC, RATE, AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT, 8192, AudioTrack.MODE_STREAM
+        )
+        musicTrack = track
+        track.play()
+        musicThread = Thread {
+            val notes = floatArrayOf(261.63f, 329.63f, 392.00f, 523.25f, 392.00f, 329.63f, 293.66f, 440.00f)
+            val samples = ShortArray(2048)
+            var cursor = 0L
+            while (musicOn) {
+                for (i in samples.indices) {
+                    val t = cursor.toDouble() / RATE
+                    val noteIndex = ((t / 0.32).toInt() % notes.size)
+                    val beat = t % 0.32
+                    val envelope = (0.72 + 0.28 * sin(beat * Math.PI / 0.32)).toFloat()
+                    val frequency = notes[noteIndex]
+                    val fundamental = sin(2.0 * Math.PI * frequency * t)
+                    val harmony = sin(2.0 * Math.PI * frequency * 1.5 * t) * 0.22
+                    samples[i] = ((fundamental + harmony) * envelope * 2300.0).toInt().coerceIn(-32767, 32767).toShort()
+                    cursor++
+                }
+                if (musicOn) track.write(samples, 0, samples.size)
+            }
+        }.apply { name = "CatchShapesMusic"; isDaemon = true; start() }
+    }
+
+    fun playPop() {
+        val count = (RATE * 0.16f).toInt()
+        val samples = ShortArray(count)
+        var noise = 0.0
+        for (i in 0 until count) {
+            val t = i.toFloat() / RATE
+            val decay = (1f - i.toFloat() / count).coerceAtLeast(0f)
+            noise = noise * 0.72 + (Random.nextFloat() * 2f - 1f) * 0.28
+            val thump = sin(2.0 * Math.PI * (190.0 - 105.0 * t) * t) * 0.65
+            samples[i] = ((thump + noise * 0.8) * decay * decay * 14500.0).toInt().coerceIn(-32767, 32767).toShort()
+        }
+        val pop = AudioTrack(
+            AudioManager.STREAM_MUSIC, RATE, AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT, samples.size * 2, AudioTrack.MODE_STATIC
+        )
+        pop.write(samples, 0, samples.size)
+        pop.play()
+        Thread {
+            try { Thread.sleep(210) } catch (_: InterruptedException) {}
+            try { pop.stop() } catch (_: Exception) {}
+            pop.release()
+        }.apply { isDaemon = true; start() }
+    }
+
+    fun release() {
+        musicOn = false
+        try { musicTrack?.pause(); musicTrack?.flush(); musicTrack?.release() } catch (_: Exception) {}
+        musicTrack = null
+        musicThread = null
+    }
+}
+
+private data class BurstParticle(
+    val x: Float, val y: Float, val vx: Float, val vy: Float,
+    val life: Float, val color: Color, val radius: Float
+)
+
+private data class PopRing(val x: Float, val y: Float, val age: Float, val color: Color)
+
 private data class FallingShape(
     val id: Int,
     val x: Float,
@@ -86,6 +167,9 @@ private data class FallingShape(
 private fun CatchShapesGame(onOpenVault: () -> Unit) {
     val palette = listOf(Color(0xFFFF6B6B), Color(0xFFFFC857), Color(0xFF52D6C7), Color(0xFF6C8CFF), Color(0xFFB78CFF))
     val shapes = remember { mutableStateListOf<FallingShape>() }
+    val burstParticles = remember { mutableStateListOf<BurstParticle>() }
+    val popRings = remember { mutableStateListOf<PopRing>() }
+    val audio = remember { ArcadeAudio() }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var basketX by remember { mutableFloatStateOf(0.5f) }
     var score by remember { mutableIntStateOf(0) }
@@ -102,6 +186,11 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
     val ambience = rememberInfiniteTransition(label = "ambient-background")
     val backgroundPhase by ambience.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(14000, easing = LinearEasing), repeatMode = RepeatMode.Restart), label = "nebula-drift")
     val context = androidx.compose.ui.platform.LocalContext.current
+
+    DisposableEffect(Unit) {
+        audio.startMusic()
+        onDispose { audio.release() }
+    }
 
     LaunchedEffect(Unit) {
         best = context.getSharedPreferences("catch_shapes", 0).getInt("best", 0)
@@ -141,6 +230,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                 val updated = ArrayList<FallingShape>(shapes.size)
                 var missed = 0
                 var caught = 0
+                val caughtShapes = ArrayList<FallingShape>()
                 for (shape in shapes) {
                     val rawX = shape.x + shape.drift * dt + kotlin.math.sin((shape.y + shape.phase) * 0.012f) * shape.sway * dt
                     val nextX = rawX.coerceIn(shape.size, width - shape.size)
@@ -148,12 +238,25 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     val moved = shape.copy(x = nextX, y = shape.y + shape.speed * dt, rotation = shape.rotation + shape.spin * dt, drift = nextDrift)
                     val isCaught = moved.y + moved.size >= basketY - 20f && moved.y <= basketY + 30f && abs(moved.x - basketCenter) < 108f
                     when {
-                        isCaught -> caught++
+                        isCaught -> { caught++; caughtShapes.add(moved) }
                         moved.y - moved.size > height -> missed++
                         else -> updated.add(moved)
                     }
                 }
                 if (caught > 0) {
+                    caughtShapes.forEach { item ->
+                        val color = palette[item.kind]
+                        popRings.add(PopRing(item.x, item.y, 0f, color))
+                        repeat(14) {
+                            val angle = Random.nextFloat() * 6.28318f
+                            val velocity = Random.nextFloat() * 150f + 65f
+                            burstParticles.add(BurstParticle(
+                                item.x, item.y, cos(angle) * velocity, sin(angle) * velocity,
+                                Random.nextFloat() * 0.28f + 0.28f, color, Random.nextFloat() * 3.5f + 2f
+                            ))
+                        }
+                        audio.playPop()
+                    }
                     combo += caught
                     score += caught * (1 + (combo / 8).coerceAtMost(3))
                     if (score > best) {
@@ -161,6 +264,24 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                         context.getSharedPreferences("catch_shapes", 0).edit().putInt("best", best).apply()
                     }
                 }
+                val movedParticles = burstParticles.mapNotNull { p ->
+                    val life = p.life - dt
+                    if (life <= 0f) null else p.copy(
+                        x = p.x + p.vx * dt,
+                        y = p.y + p.vy * dt,
+                        vx = p.vx * 0.985f,
+                        vy = p.vy + 230f * dt,
+                        life = life
+                    )
+                }
+                burstParticles.clear()
+                burstParticles.addAll(movedParticles)
+                val movedRings = popRings.mapNotNull { ring ->
+                    val age = ring.age + dt
+                    if (age >= 0.30f) null else ring.copy(age = age)
+                }
+                popRings.clear()
+                popRings.addAll(movedRings)
                 if (missed > 0) {
                     combo = 0
                     lives = (lives - missed).coerceAtLeast(0)
@@ -271,6 +392,20 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     }
                     drawCircle(Color.White.copy(alpha = 0.24f), item.size * 0.20f, Offset(item.x - item.size * 0.28f, item.y - item.size * 0.28f))
                     }
+                }
+                popRings.forEach { ring ->
+                    val progress = (ring.age / 0.30f).coerceIn(0f, 1f)
+                    drawCircle(
+                        ring.color.copy(alpha = (1f - progress) * 0.9f),
+                        8f + progress * 34f,
+                        Offset(ring.x, ring.y),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f * (1f - progress) + 0.5f)
+                    )
+                }
+                burstParticles.forEach { particle ->
+                    val alpha = (particle.life / 0.56f).coerceIn(0f, 1f)
+                    drawCircle(particle.color.copy(alpha = alpha), particle.radius * alpha, Offset(particle.x, particle.y))
+                    drawCircle(Color.White.copy(alpha = alpha * 0.7f), particle.radius * 0.35f * alpha, Offset(particle.x, particle.y))
                 }
                 val bx = basketX * w
                 val by = h - 58f
