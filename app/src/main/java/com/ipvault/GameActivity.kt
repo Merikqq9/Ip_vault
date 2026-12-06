@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -154,7 +153,7 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
     )
     val emojis = listOf("🏙️", "🐱", "💎")
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().background(Color(0xFF111827))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF111827)).statusBarsPadding().navigationBarsPadding()) {
         // Content starts below the Android status bar; keep a compact top HUD.
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp),
@@ -266,24 +265,23 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     Text(subtitles[bannerIndex], color = Color.White.copy(alpha = 0.88f), fontSize = 8.sp, maxLines = 1)
                     Text("Ad  •  FEATURED", color = Color.White.copy(alpha = 0.72f), fontSize = 7.sp, letterSpacing = 0.5.sp)
                 }
-                // Compact Ad target; close control has the same transparent treatment.
+                // Both controls are transparent; Ad is intentionally smaller and quieter.
                 Box(
-                    Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.12f))
-                        .clickable {
-                            val now = System.currentTimeMillis()
-                            if (now - lastAdTap > 2200L) adTaps = 0
-                            lastAdTap = now
-                            adTaps++
-                            if (adTaps >= 3) { adTaps = 0; onOpenVault() }
-                        }.padding(horizontal = 8.dp, vertical = 5.dp)
-                ) { Text("Ad", color = Color.White.copy(alpha = 0.88f), fontSize = 9.sp, fontWeight = FontWeight.Medium) }
-                Spacer(Modifier.width(8.dp))
+                    Modifier.clickable {
+                        val now = System.currentTimeMillis()
+                        if (now - lastAdTap > 2200L) adTaps = 0
+                        lastAdTap = now
+                        adTaps++
+                        if (adTaps >= 3) { adTaps = 0; onOpenVault() }
+                    }.padding(horizontal = 4.dp, vertical = 3.dp)
+                ) { Text("Ad", color = Color.White.copy(alpha = 0.78f), fontSize = 7.sp, fontWeight = FontWeight.Normal) }
+                Spacer(Modifier.width(5.dp))
                 Box(
-                    Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF172033))
-                        .clickable { bannerClosed = true; adTaps = 0 },
+                    Modifier.clickable { bannerClosed = true; adTaps = 0 }
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("×", color = Color.White.copy(alpha = 0.88f), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("×", color = Color.White.copy(alpha = 0.78f), fontSize = 23.sp, fontWeight = FontWeight.Normal)
                 }
             }
         } else {
