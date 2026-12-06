@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
@@ -60,7 +61,12 @@ private data class FallingShape(
     val y: Float,
     val size: Float,
     val kind: Int,
-    val speed: Float
+    val speed: Float,
+    val drift: Float,
+    val rotation: Float,
+    val spin: Float,
+    val sway: Float,
+    val phase: Float
 )
 
 @Composable
@@ -111,8 +117,9 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                 val spawnEvery = (760 - difficulty * 65).coerceAtLeast(420)
                 if (spawnClock >= spawnEvery) {
                     spawnClock = 0
-                    val itemSize = Random.nextInt(24, 37).toFloat()
-                    shapes.add(FallingShape(Random.nextInt(), Random.nextFloat() * (width - itemSize * 2) + itemSize, -itemSize, itemSize, Random.nextInt(5), (230 + difficulty * 38 + Random.nextInt(0, 70)).toFloat()))
+                    val itemSize = Random.nextInt(20, 43).toFloat()
+                    val startX = Random.nextFloat() * (width - itemSize * 2) + itemSize
+                    shapes.add(FallingShape(Random.nextInt(), startX, -itemSize, itemSize, Random.nextInt(5), (185 + difficulty * 42 + Random.nextInt(0, 125)).toFloat(), Random.nextFloat() * 260f - 130f, Random.nextFloat() * 360f, Random.nextFloat() * 440f - 220f, Random.nextFloat() * 95f + 18f, Random.nextFloat() * 6.28f))
                 }
                 val basketCenter = basketX * width
                 val basketY = height - 58f
@@ -120,8 +127,11 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                 var missed = 0
                 var caught = 0
                 for (shape in shapes) {
-                    val moved = shape.copy(y = shape.y + shape.speed * dt)
-                    val isCaught = moved.y + moved.size >= basketY - 18f && moved.y <= basketY + 28f && abs(moved.x - basketCenter) < 62f
+                    val rawX = shape.x + shape.drift * dt + kotlin.math.sin((shape.y + shape.phase) * 0.012f) * shape.sway * dt
+                    val nextX = rawX.coerceIn(shape.size, width - shape.size)
+                    val nextDrift = if (rawX <= shape.size || rawX >= width - shape.size) -shape.drift else shape.drift
+                    val moved = shape.copy(x = nextX, y = shape.y + shape.speed * dt, rotation = shape.rotation + shape.spin * dt, drift = nextDrift)
+                    val isCaught = moved.y + moved.size >= basketY - 20f && moved.y <= basketY + 30f && abs(moved.x - basketCenter) < 108f
                     when {
                         isCaught -> caught++
                         moved.y - moved.size > height -> missed++
@@ -195,6 +205,9 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                 }
                 shapes.forEach { item ->
                     val color = palette[item.kind]
+                    drawCircle(color.copy(alpha = 0.14f), item.size * 1.65f, Offset(item.x, item.y))
+                    drawLine(color.copy(alpha = 0.28f), Offset(item.x - item.drift * 0.10f, item.y - item.size * 1.9f), Offset(item.x, item.y - item.size * 0.55f), strokeWidth = 3f)
+                    rotate(item.rotation, Offset(item.x, item.y)) {
                     when (item.kind) {
                         0 -> drawCircle(color, item.size, Offset(item.x, item.y))
                         1 -> drawRect(color, Offset(item.x - item.size, item.y - item.size), Size(item.size * 2, item.size * 2))
@@ -208,14 +221,15 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                             drawPath(p, color)
                         }
                     }
-                    drawCircle(Color.White.copy(alpha = 0.20f), item.size * 0.20f, Offset(item.x - item.size * 0.28f, item.y - item.size * 0.28f))
+                    drawCircle(Color.White.copy(alpha = 0.24f), item.size * 0.20f, Offset(item.x - item.size * 0.28f, item.y - item.size * 0.28f))
+                    }
                 }
                 val bx = basketX * w
                 val by = h - 58f
-                drawCircle(Color(0x557CF7D4), 76f, Offset(bx, by + 1f))
-                drawRoundRect(Color(0xFF7CF7D4), Offset(bx - 55f, by - 15f), Size(110f, 34f), androidx.compose.ui.geometry.CornerRadius(10f))
-                drawRoundRect(Color(0xFF18AFA0), Offset(bx - 48f, by - 8f), Size(96f, 24f), androidx.compose.ui.geometry.CornerRadius(8f))
-                drawRoundRect(Color(0xFFC4FFF1), Offset(bx - 60f, by - 21f), Size(120f, 8f), androidx.compose.ui.geometry.CornerRadius(5f))
+                drawRoundRect(Color(0x337CF7D4), Offset(bx - 112f, by - 22f), Size(224f, 48f), androidx.compose.ui.geometry.CornerRadius(18f))
+                drawRoundRect(Color(0xFF7CF7D4), Offset(bx - 104f, by - 17f), Size(208f, 42f), androidx.compose.ui.geometry.CornerRadius(15f))
+                drawRoundRect(Color(0xFF087F83), Offset(bx - 94f, by - 10f), Size(188f, 31f), androidx.compose.ui.geometry.CornerRadius(12f))
+                drawRoundRect(Color(0xFFC4FFF1), Offset(bx - 112f, by - 25f), Size(224f, 9f), androidx.compose.ui.geometry.CornerRadius(5f))
             }
 
             Row(Modifier.align(Alignment.TopStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
