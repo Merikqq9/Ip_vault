@@ -76,40 +76,6 @@ class GameActivity : ComponentActivity() {
 
 private class ArcadeAudio {
     companion object { private const val RATE = 22050 }
-    @Volatile private var musicOn = false
-    private var musicTrack: AudioTrack? = null
-    private var musicThread: Thread? = null
-
-    fun startMusic() {
-        if (musicOn) return
-        musicOn = true
-        val track = AudioTrack(
-            AudioManager.STREAM_MUSIC, RATE, AudioFormat.CHANNEL_OUT_MONO,
-            AudioFormat.ENCODING_PCM_16BIT, 8192, AudioTrack.MODE_STREAM
-        )
-        musicTrack = track
-        track.play()
-        musicThread = Thread {
-            val notes = floatArrayOf(261.63f, 329.63f, 392.00f, 523.25f, 392.00f, 329.63f, 293.66f, 440.00f)
-            val samples = ShortArray(2048)
-            var cursor = 0L
-            while (musicOn) {
-                for (i in samples.indices) {
-                    val t = cursor.toDouble() / RATE
-                    val noteIndex = ((t / 0.32).toInt() % notes.size)
-                    val beat = t % 0.32
-                    val envelope = (0.72 + 0.28 * sin(beat * Math.PI / 0.32)).toFloat()
-                    val frequency = notes[noteIndex]
-                    val fundamental = sin(2.0 * Math.PI * frequency * t)
-                    val harmony = sin(2.0 * Math.PI * frequency * 1.5 * t) * 0.22
-                    samples[i] = ((fundamental + harmony) * envelope * 2300.0).toInt().coerceIn(-32767, 32767).toShort()
-                    cursor++
-                }
-                if (musicOn) track.write(samples, 0, samples.size)
-            }
-        }.apply { name = "CatchShapesMusic"; isDaemon = true; start() }
-    }
-
     fun playPop() {
         val count = (RATE * 0.16f).toInt()
         val samples = ShortArray(count)
@@ -132,13 +98,6 @@ private class ArcadeAudio {
             try { pop.stop() } catch (_: Exception) {}
             pop.release()
         }.apply { isDaemon = true; start() }
-    }
-
-    fun release() {
-        musicOn = false
-        try { musicTrack?.pause(); musicTrack?.flush(); musicTrack?.release() } catch (_: Exception) {}
-        musicTrack = null
-        musicThread = null
     }
 }
 
@@ -186,11 +145,6 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
     val ambience = rememberInfiniteTransition(label = "ambient-background")
     val backgroundPhase by ambience.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(14000, easing = LinearEasing), repeatMode = RepeatMode.Restart), label = "nebula-drift")
     val context = androidx.compose.ui.platform.LocalContext.current
-
-    DisposableEffect(Unit) {
-        audio.startMusic()
-        onDispose { audio.release() }
-    }
 
     LaunchedEffect(Unit) {
         best = context.getSharedPreferences("catch_shapes", 0).getInt("best", 0)
