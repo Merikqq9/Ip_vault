@@ -483,34 +483,36 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                // Hide the tiny controls baked into the banner artwork. The larger hit targets
-                // below are invisible and remain entirely inside the banner, well below the Play button.
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 2.dp)
-                        .width(74.dp).height(25.dp).clip(RoundedCornerShape(8.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF242044), Color(0xFF17233A))))
-                )
                 Row(
-                    Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 1.dp),
+                    Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 0.dp),
                     verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    // Three quick taps in this larger invisible area open the vault.
                     Box(
-                        Modifier.width(42.dp).height(34.dp).clickable {
-                            val now = System.currentTimeMillis()
-                            if (now - lastAdTap > 2200L) adTaps = 0
-                            lastAdTap = now
-                            adTaps++
-                            if (adTaps >= 3) { adTaps = 0; onOpenVault() }
-                        }
-                    )
-                    Spacer(Modifier.width(2.dp))
-                    // The close hit area is separate and closes the whole banner.
+                        Modifier.width(38.dp).height(25.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.78f), RoundedCornerShape(7.dp))
+                            .clickable {
+                                val now = System.currentTimeMillis()
+                                if (now - lastAdTap > 2200L) adTaps = 0
+                                lastAdTap = now
+                                adTaps++
+                                if (adTaps >= 3) { adTaps = 0; onOpenVault() }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Ad", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
                     Box(
-                        Modifier.width(30.dp).height(34.dp)
-                            .clickable { bannerClosed = true; adTaps = 0 }
-                    )
+                        Modifier.size(25.dp)
+                            .clip(RoundedCornerShape(50))
+                            .border(1.dp, Color.White.copy(alpha = 0.78f), RoundedCornerShape(50))
+                            .clickable { bannerClosed = true; adTaps = 0 },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("×", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Normal)
+                    }
+                }
                 }
             }
         } else {
