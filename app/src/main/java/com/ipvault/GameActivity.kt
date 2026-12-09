@@ -483,15 +483,21 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
+                // Hide the tiny controls baked into the banner artwork. The larger hit targets
+                // below are invisible and remain entirely inside the banner, well below the Play button.
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 2.dp)
+                        .width(74.dp).height(25.dp).clip(RoundedCornerShape(8.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF242044), Color(0xFF17233A))))
+                )
                 Row(
-                    Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 1.dp),
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.End
                 ) {
-                    Spacer(Modifier.weight(1f))
-                    // Invisible hit areas use the Ad and close controls already drawn into the supplied artwork.
+                    // Three quick taps in this larger invisible area open the vault.
                     Box(
-                        Modifier.width(34.dp).height(42.dp).clickable {
+                        Modifier.width(42.dp).height(34.dp).clickable {
                             val now = System.currentTimeMillis()
                             if (now - lastAdTap > 2200L) adTaps = 0
                             lastAdTap = now
@@ -500,8 +506,9 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                         }
                     )
                     Spacer(Modifier.width(2.dp))
+                    // The close hit area is separate and closes the whole banner.
                     Box(
-                        Modifier.width(30.dp).height(42.dp)
+                        Modifier.width(30.dp).height(34.dp)
                             .clickable { bannerClosed = true; adTaps = 0 }
                     )
                 }
