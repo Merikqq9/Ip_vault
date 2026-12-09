@@ -489,24 +489,21 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     horizontalArrangement = Arrangement.End
                 ) {
                     Spacer(Modifier.weight(1f))
-                    // Three consecutive taps still open the existing vault entry route.
+                    // Invisible hit areas use the Ad and close controls already drawn into the supplied artwork.
                     Box(
-                        Modifier.clickable {
+                        Modifier.width(34.dp).height(42.dp).clickable {
                             val now = System.currentTimeMillis()
                             if (now - lastAdTap > 2200L) adTaps = 0
                             lastAdTap = now
                             adTaps++
                             if (adTaps >= 3) { adTaps = 0; onOpenVault() }
-                        }.padding(horizontal = 5.dp, vertical = 3.dp)
-                    ) { Text("Ad", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.width(4.dp))
+                        }
+                    )
+                    Spacer(Modifier.width(2.dp))
                     Box(
-                        Modifier.clickable { bannerClosed = true; adTaps = 0 }
-                            .padding(horizontal = 5.dp, vertical = 1.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("×", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Normal)
-                    }
+                        Modifier.width(30.dp).height(42.dp)
+                            .clickable { bannerClosed = true; adTaps = 0 }
+                    )
                 }
             }
         } else {
