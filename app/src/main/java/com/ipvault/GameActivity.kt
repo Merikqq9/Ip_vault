@@ -8,6 +8,7 @@ import android.media.AudioTrack
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +40,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
@@ -246,15 +249,6 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
             }
         }
     }
-
-    val titles = listOf("BUILD YOUR DREAM CITY", "CUTE CAT CHALLENGE", "COLLECT THE TREASURE")
-    val subtitles = listOf("Create • Explore • Upgrade", "Play a little. Smile a lot.", "Find rewards and unlock levels")
-    val gradients = listOf(
-        listOf(Color(0xFF355CDE), Color(0xFF8A5CE6)),
-        listOf(Color(0xFFFF8A5B), Color(0xFFFFC857)),
-        listOf(Color(0xFF087F8C), Color(0xFF35B779))
-    )
-    val emojis = listOf("🏙️", "🐱", "💎")
 
     Column(Modifier.fillMaxSize().background(Color(0xFF111827)).statusBarsPadding().navigationBarsPadding()) {
         // Content starts below the Android status bar; keep a compact top HUD.
@@ -473,37 +467,46 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
         }
 
         if (!bannerClosed) {
-            Row(
+            Box(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
                     .height(62.dp).clip(RoundedCornerShape(13.dp))
-                    .background(Brush.horizontalGradient(gradients[bannerIndex]))
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(Color(0xFF17233A))
             ) {
-                Text(emojis[bannerIndex], fontSize = 27.sp)
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(titles[bannerIndex], color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                    Text(subtitles[bannerIndex], color = Color.White.copy(alpha = 0.88f), fontSize = 8.sp, maxLines = 1)
-                    Text("Ad  •  FEATURED", color = Color.White.copy(alpha = 0.72f), fontSize = 7.sp, letterSpacing = 0.5.sp)
+                val bannerRes = when (bannerIndex) {
+                    0 -> R.drawable.banner_city
+                    1 -> R.drawable.banner_cat
+                    else -> R.drawable.banner_rewards
                 }
-                // Both controls are transparent; Ad is intentionally smaller and quieter.
-                Box(
-                    Modifier.clickable {
-                        val now = System.currentTimeMillis()
-                        if (now - lastAdTap > 2200L) adTaps = 0
-                        lastAdTap = now
-                        adTaps++
-                        if (adTaps >= 3) { adTaps = 0; onOpenVault() }
-                    }.padding(horizontal = 4.dp, vertical = 3.dp)
-                ) { Text("Ad", color = Color.White.copy(alpha = 0.78f), fontSize = 7.sp, fontWeight = FontWeight.Normal) }
-                Spacer(Modifier.width(5.dp))
-                Box(
-                    Modifier.clickable { bannerClosed = true; adTaps = 0 }
-                        .padding(horizontal = 5.dp, vertical = 1.dp),
-                    contentAlignment = Alignment.Center
+                Image(
+                    painter = painterResource(id = bannerRes),
+                    contentDescription = "Promotional banner",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text("×", color = Color.White.copy(alpha = 0.78f), fontSize = 23.sp, fontWeight = FontWeight.Normal)
+                    Spacer(Modifier.weight(1f))
+                    // Three consecutive taps still open the existing vault entry route.
+                    Box(
+                        Modifier.clickable {
+                            val now = System.currentTimeMillis()
+                            if (now - lastAdTap > 2200L) adTaps = 0
+                            lastAdTap = now
+                            adTaps++
+                            if (adTaps >= 3) { adTaps = 0; onOpenVault() }
+                        }.padding(horizontal = 5.dp, vertical = 3.dp)
+                    ) { Text("Ad", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.width(4.dp))
+                    Box(
+                        Modifier.clickable { bannerClosed = true; adTaps = 0 }
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("×", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Normal)
+                    }
                 }
             }
         } else {
