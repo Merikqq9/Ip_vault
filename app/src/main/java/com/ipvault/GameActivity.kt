@@ -483,35 +483,27 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
+                // Invisible hit targets sit at the upper edge of the banner.
+                // The artwork itself contains no interactive controls.
                 Row(
                     Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 0.dp),
                     verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Box(
-                        Modifier.width(38.dp).height(25.dp)
-                            .clip(RoundedCornerShape(7.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.78f), RoundedCornerShape(7.dp))
+                        Modifier.width(42.dp).height(30.dp)
                             .clickable {
                                 val now = System.currentTimeMillis()
                                 if (now - lastAdTap > 2200L) adTaps = 0
                                 lastAdTap = now
                                 adTaps++
                                 if (adTaps >= 3) { adTaps = 0; onOpenVault() }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("Ad", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
+                            }
+                    )
                     Box(
-                        Modifier.size(25.dp)
-                            .clip(RoundedCornerShape(50))
-                            .border(1.dp, Color.White.copy(alpha = 0.78f), RoundedCornerShape(50))
-                            .clickable { bannerClosed = true; adTaps = 0 },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("×", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Normal)
-                    }
+                        Modifier.width(30.dp).height(30.dp)
+                            .clickable { bannerClosed = true; adTaps = 0 }
+                    )
                 }
                 }
             }
