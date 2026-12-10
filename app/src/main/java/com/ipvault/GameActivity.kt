@@ -505,7 +505,6 @@ private fun CatchShapesGame(onOpenVault: () -> Unit) {
                             .clickable { bannerClosed = true; adTaps = 0 }
                     )
                 }
-                }
             }
         } else {
             Spacer(Modifier.height(4.dp))
